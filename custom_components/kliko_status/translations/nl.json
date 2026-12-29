@@ -51,14 +51,24 @@
       "init": {
         "title": "Kliko Afvalcontainer Status opties",
         "data": {
+          "low_ticks_threshold": "Waarschuw bij minder dan dit aantal tikken (0 = uit)",
           "container_numbers": "Containers",
           "scan_interval_minutes": "Update-interval in minuten"
         }
       }
     }
   },
+  "issues": {
+    "low_ticks": {
+      "title": "Laag tikkensaldo voor {name}",
+      "description": "Resterende tikken: {ticks}. De ingestelde grens is {threshold}. Waardeer je afvalpas op. De melding verdwijnt zodra het saldo bij een volgende controle weer op of boven de grens ligt."
+    }
+  },
   "entity": {
     "sensor": {
+      "remaining_ticks": {
+        "name": "Kliko resterende tikken"
+      },
       "percentage_full": {
         "name": "Vulling"
       },

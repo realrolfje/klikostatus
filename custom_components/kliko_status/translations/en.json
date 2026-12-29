@@ -51,14 +51,24 @@
       "init": {
         "title": "Kliko Afvalcontainer Status options",
         "data": {
+          "low_ticks_threshold": "Warn below this number of ticks (0 = off)",
           "container_numbers": "Containers",
           "scan_interval_minutes": "Scan interval in minutes"
         }
       }
     }
   },
+  "issues": {
+    "low_ticks": {
+      "title": "Low balance for {name}",
+      "description": "Remaining ticks: {ticks}. The threshold is {threshold}. Top up your waste card. This warning clears when a subsequent check finds the balance at or above the threshold."
+    }
+  },
   "entity": {
     "sensor": {
+      "remaining_ticks": {
+        "name": "Kliko remaining ticks"
+      },
       "percentage_full": {
         "name": "Full"
       },

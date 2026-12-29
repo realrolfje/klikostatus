@@ -41,6 +41,9 @@ CLIENTS = {
 
 SUPPORTED_CLIENTS = {client_id: client["name"] for client_id, client in CLIENTS.items()}
 
+CONF_LOW_TICKS_THRESHOLD = "low_ticks_threshold"
+DEFAULT_LOW_TICKS_THRESHOLD = 5
+
 DEFAULT_SCAN_INTERVAL_MINUTES = 60
 MIN_SCAN_INTERVAL_MINUTES = 30
 

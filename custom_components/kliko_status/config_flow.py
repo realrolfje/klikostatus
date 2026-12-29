@@ -43,6 +43,8 @@ from .const import (
     CONF_STREET_NUMBER_ADDITION,
     CONF_ZIP_CODE,
     CLIENTS,
+    CONF_LOW_TICKS_THRESHOLD,
+    DEFAULT_LOW_TICKS_THRESHOLD,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
     LOGIN_TYPE_ADDRESS,
@@ -465,6 +467,16 @@ class KlikoOptionsFlow(config_entries.OptionsFlowWithReload):
                 ),
             }
         )
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        if runtime and runtime.coordinator.supports_ticks:
+            threshold = self.config_entry.options.get(
+                CONF_LOW_TICKS_THRESHOLD, DEFAULT_LOW_TICKS_THRESHOLD
+            )
+            schema = schema.extend({
+                vol.Required(CONF_LOW_TICKS_THRESHOLD, default=threshold): vol.All(
+                    vol.Coerce(int), vol.Range(min=0)
+                )
+            })
         return schema, errors
 
 

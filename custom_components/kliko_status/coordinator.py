@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -29,6 +30,8 @@ from .const import (
     CONF_STREET_NUMBER,
     CONF_STREET_NUMBER_ADDITION,
     CONF_ZIP_CODE,
+    CONF_LOW_TICKS_THRESHOLD,
+    DEFAULT_LOW_TICKS_THRESHOLD,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
     LOGIN_TYPE_ADDRESS,
@@ -83,6 +86,8 @@ class KlikoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]
     """Coordinator that fetches Kliko container state."""
 
     config_entry: ConfigEntry
+    supports_ticks = False
+    ticks: int | None = None
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the coordinator."""
@@ -154,7 +159,38 @@ class KlikoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]
                 f"Configured Kliko containers were not found: {', '.join(missing)}"
             )
 
+        self.ticks = None
+        if isinstance(self.client, KlikoApiClient) and self.client.supports_ticks:
+            self.supports_ticks = True
+            try:
+                self.ticks = await self.client.async_get_ticks()
+            except KlikoApiError as err:
+                _LOGGER.debug("Could not update Kliko balance: %s", err)
+        _update_balance_issue(self.hass, self.config_entry, self.ticks)
         return data
+
+
+def _update_balance_issue(hass: HomeAssistant, entry: ConfigEntry, ticks: int | None) -> None:
+    """Keep the last warning during temporary balance outages."""
+    threshold = entry.options.get(CONF_LOW_TICKS_THRESHOLD, DEFAULT_LOW_TICKS_THRESHOLD)
+    issue_id = f"low_ticks_{entry.entry_id}"
+    if threshold == 0 or (ticks is not None and ticks >= threshold):
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+    elif ticks is not None:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            config_entry_id=entry.entry_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="low_ticks",
+            translation_placeholders={
+                "name": entry.title,
+                "ticks": str(ticks),
+                "threshold": str(threshold),
+            },
+        )
 
 
 def _configured_container_numbers(data: dict[str, Any]) -> list[str]:

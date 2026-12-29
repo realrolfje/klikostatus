@@ -140,6 +140,9 @@ De integratie maakt per geselecteerde container een device aan. Per device worde
 
 De data wordt standaard elke 60 minuten opgehaald. Per update haalt de coordinator de containerlijst een keer op en verdeelt die daarna over de geselecteerde container-devices. Bij Kliko Container Manager logt de coordinator in als dat nodig is en doet daarna een POST naar `getMyContainers` met de ontvangen token.
 
+Bij een afvalpas met saldo in tikken verschijnt één sensor `Kliko resterende tikken` per configuratie. De integratie vraagt het saldo bij elke update op via `getMyBalance`. Als die aanvraag mislukt, blijven de containersensoren werken.
+Onder **Configureren** stel je de waarschuwingsgrens in (standaard 5, 0 schakelt de waarschuwing uit). Onder de grens verschijnt een waarschuwing bij **Instellingen → Reparaties**. Die verdwijnt zodra het gemeten saldo de grens weer bereikt.
+
 De gewone sensors krijgen geen latitude/longitude-attributen. Locaties worden via de `geo_location` entity aan Home Assistant geleverd, zodat ze op kaart-dashboards gebruikt kunnen worden. `address.district` wordt als attribuut `district` op de gewone entities gezet wanneer de bron die waarde levert.
 
 Als Home Assistant bij de locatie-entity `Unknown` toont, betekent dat niet dat latitude en longitude ontbreken. De coördinaten staan als attributen op de `geo_location` entity; `Unknown` kan slaan op de zone/status-weergave van Home Assistant.

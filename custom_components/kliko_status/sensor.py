@@ -14,8 +14,10 @@ from homeassistant.components.sensor import (
 from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import KlikoConfigEntry
+from .coordinator import KlikoDataUpdateCoordinator
 from .entity import KlikoEntity
 
 
@@ -108,6 +110,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Kliko sensors."""
+    if entry.runtime_data.coordinator.supports_ticks:
+        async_add_entities([KlikoBalanceSensor(entry)])
     async_add_entities(
         KlikoSensor(entry, container_number, description)
         for container_number in entry.runtime_data.coordinator.container_numbers
@@ -116,6 +120,28 @@ async def async_setup_entry(
             entry.runtime_data.coordinator.data.get(container_number, {})
         )
     )
+
+
+class KlikoBalanceSensor(CoordinatorEntity[KlikoDataUpdateCoordinator], SensorEntity):
+    """One balance per card, shared by all selected containers."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "remaining_ticks"
+    _attr_icon = "mdi:card-account-details-outline"
+    _attr_native_unit_of_measurement = "tikken"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, entry: KlikoConfigEntry) -> None:
+        super().__init__(entry.runtime_data.coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_remaining_ticks"
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.ticks is not None
+
+    @property
+    def native_value(self) -> int | None:
+        return self.coordinator.ticks
 
 
 class KlikoSensor(KlikoEntity, SensorEntity):

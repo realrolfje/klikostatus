@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from aiohttp import ClientError, ClientSession
@@ -56,6 +57,7 @@ class KlikoApiClient:
         self._zip_code = zip_code
         self._street_number = street_number
         self._street_number_addition = street_number_addition
+        self.supports_ticks = False
         self._token: str | None = None
 
     async def async_login(self) -> str:
@@ -70,8 +72,28 @@ class KlikoApiClient:
         if data.get("success") is not True or not isinstance(token, str) or not token:
             raise KlikoAuthError("Kliko login failed")
 
+        config = data.get("config")
+        notation = config.get("balanceNotation") if isinstance(config, dict) else None
+        self.supports_ticks = isinstance(notation, dict) and (
+            notation.get("NLPostfix") == "tik(ken)"
+            or notation.get("ENPostfix") == "tick(s)"
+        )
         self._token = token
         return token
+
+    async def async_get_ticks(self) -> int:
+        """Fetch the card balance after the container request authenticated us."""
+        url = self._containers_url.rsplit("/", 1)[0] + "/getMyBalance"
+        data = await self._async_post_json(url, {"app": self._app, "token": self._token})
+        if not isinstance(data, dict) or data.get("success") is False:
+            raise KlikoApiError("Kliko balance request failed")
+        try:
+            balance = Decimal(str(data.get("balance")))
+        except InvalidOperation as err:
+            raise KlikoApiError("Invalid Kliko balance") from err
+        if not balance.is_finite() or balance != balance.to_integral_value():
+            raise KlikoApiError("Expected a whole number of ticks")
+        return int(balance)
 
     def _login_payload(self) -> dict[str, Any]:
         """Build a login payload for the configured login type."""
